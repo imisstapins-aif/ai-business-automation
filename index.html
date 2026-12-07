@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BusinessOS</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #0c1018;
+  color: #f4f6fa;
+}
+header {
+  padding: 24px;
+  border-bottom: 1px solid #252d3a;
+}
+header h1 { margin: 0; }
+header p { color: #929caf; }
+main { padding: 22px; max-width: 1000px; margin: auto; }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  gap: 12px;
+}
+.card {
+  background: #171e2a;
+  border: 1px solid #293345;
+  padding: 18px;
+  border-radius: 12px;
+}
+.card p { color: #9ba8ba; margin: 0 0 10px; }
+.card h2 { margin: 0; font-size: 28px; }
+h3 { margin-top: 28px; }
+input, select, button {
+  width: 100%;
+  padding: 13px;
+  margin: 6px 0;
+  border-radius: 8px;
+  border: 1px solid #344054;
+  background: #111824;
+  color: white;
+  font-size: 15px;
+}
+button {
+  background: #5579ed;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+}
+.lead {
+  background: #171e2a;
+  padding: 14px;
+  border: 1px solid #293345;
+  border-radius: 10px;
+  margin: 10px 0;
+}
+.lead small { color: #9ba8ba; }
+.delete {
+  background: #8d3540;
+  margin-top: 10px;
+}
+.empty { color: #929caf; }
+@media(min-width:650px) {
+  .stats { grid-template-columns: repeat(4,1fr); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>BusinessOS</h1>
+  <p>Your business. Organized.</p>
+</header>
+
+<main>
+  <h2>Dashboard</h2>
+  <p style="color:#929caf">Manage your potential customers and business leads.</p>
+
+  <section class="stats">
+    <div class="card">
+      <p>Total Leads</p>
+      <h2 id="total">0</h2>
+    </div>
+    <div class="card">
+      <p>New Leads</p>
+      <h2 id="new">0</h2>
+    </div>
+    <div class="card">
+      <p>Contacted</p>
+      <h2 id="contacted">0</h2>
+    </div>
+    <div class="card">
+      <p>Converted</p>
+      <h2 id="converted">0</h2>
+    </div>
+  </section>
+
+  <h3>Add a New Lead</h3>
+  <div class="form-grid">
+    <input id="name" placeholder="Customer name">
+    <input id="business" placeholder="Business name">
+    <input id="email" type="email" placeholder="Email address">
+    <input id="phone" placeholder="Phone number (optional)">
+  </div>
+  <button onclick="addLead()">+ Add Lead</button>
+
+  <h3>Your Leads</h3>
+  <div id="leads"></div>
+</main>
+
+<script>
+let leads = JSON.parse(localStorage.getItem("businessos_leads") || "[]");
+
+function save() {
+  localStorage.setItem("businessos_leads", JSON.stringify(leads));
+  render();
+}
+
+function addLead() {
+  const name = document.getElementById("name").value.trim();
+  const business = document.getElementById("business").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+
+  if (!name || !business || !email) {
+    alert("Please enter a customer name, business and email.");
+    return;
+  }
+
+  leads.push({
+    id: Date.now(),
+    name, business, email, phone,
+    status: "New"
+  });
+
+  ["name","business","email","phone"].forEach(id => {
+    document.getElementById(id).value = "";
+  });
+
+  save();
+}
+
+function updateStatus(id, status) {
+  leads = leads.map(lead =>
+    lead.id === id ? {...lead, status} : lead
+  );
+  save();
+}
+
+function deleteLead(id) {
+  if (!confirm("Delete this lead?")) return;
+  leads = leads.filter(lead => lead.id !== id);
+  save();
+}
+
+function render() {
+  document.getElementById("total").textContent = leads.length;
+  document.getElementById("new").textContent =
+    leads.filter(l => l.status === "New").length;
+  document.getElementById("contacted").textContent =
+    leads.filter(l => l.status === "Contacted").length;
+  document.getElementById("converted").textContent =
+    leads.filter(l => l.status === "Converted").length;
+
+  const container = document.getElementById("leads");
+
+  if (!leads.length) {
+    container.innerHTML = '<p class="empty">No leads yet. Add your first customer above.</p>';
+    return;
+  }
+
+  container.innerHTML = leads.map(lead => `
+    <div class="lead">
+      <strong>${escapeHTML(lead.name)}</strong>
+      <p>${escapeHTML(lead.business)}</p>
+      <small>${escapeHTML(lead.email)}</small>
+      <br>
+      <small>${escapeHTML(lead.phone)}</small>
+      <select onchange="updateStatus(${lead.id},this.value)">
+        ${["New","Contacted","Converted"].map(s =>
+          `<option value="${s}" ${lead.status === s ? "selected" : ""}>${s}</option>`
+        ).join("")}
+      </select>
+      <button class="delete" onclick="deleteLead(${lead.id})">Delete Lead</button>
+    </div>
+  `).join("");
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  })[c]);
+}
+
+render();
+</script>
+</body>
+</html>
